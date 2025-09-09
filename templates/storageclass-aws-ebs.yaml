@@ -1,0 +1,25 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: {{ include "ebs-sc.fullname" . }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+parameters:
+  csi.storage.k8s.io/fstype: xfs
+  type: gp3
+  iopsPerGB: "100"
+  encrypted: "true"
+  # kmsKeyId: "arn:aws:kms:ap-south-1:111122223333:key/abcd-1234-efgh-5678"
+  tagSpecification_1: "env=dev-poc"
+  tagSpecification_2: "app=prometheus"
+allowedTopologies:
+- matchLabelExpressions:
+  - key: topology.ebs.csi.aws.com/zone
+    values:
+    - ap-south-1a
+    - ap-south-1b 

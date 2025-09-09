@@ -1,0 +1,321 @@
+test_pod:
+  enabled: true
+  image: bats/bats:1.8.2
+  pullPolicy: IfNotPresent
+
+loki:
+  enabled: true
+  isDefault: false
+  url: http://{{(include "loki.serviceName" .)}}:{{ .Values.loki.service.port }}
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 45
+  livenessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 45
+  datasource:
+    jsonData: "{}"
+    uid: ""
+  ## If you set enabled as "True", you need :
+  ## - create a pv which above 10Gi and has same namespace with loki
+  ## - keep storageClassName same with below setting
+  persistence:
+    enabled: true
+    accessModes:
+    - ReadWriteOnce
+    size: 10Gi
+    labels: {}
+    annotations: {}
+    # selector:
+    #   matchLabels:
+    #     app.kubernetes.io/name: loki
+    # subPath: ""
+    # existingClaim:
+    # storageClassName: ebs-sc
+    pv_type: ebs
+    mountPath: /data
+
+#### Below is loki configuration for storing logs in S3 and EBS/EFS. 
+  config:
+    schema_config:
+      configs:
+        - from: 2020-10-24
+          store: boltdb-shipper
+          # object_store: filesystem           #### For EBS and EFS storage
+          object_store: s3                     #### For S3 storage
+          schema: v11
+          index:
+            prefix: index_
+            period: 24h
+    server:
+        http_listen_port: 3100
+        grpc_listen_port: 9095
+    storage_config:
+        aws:
+          s3: s3://s3-bucket-for-loki-logs # replace with your actual S3 bucket
+          bucketnames: s3-bucket-for-loki-logs # replace with your actual S3 bucket
+          region: ap-south-1        # replace with your actual S3 region
+          s3forcepathstyle: true
+          insecure: false
+        boltdb_shipper:
+          # active_index_directory: /data/loki/index     #### Lines 65-67 are for EBS and EFS storage. 
+          # cache_location: /data/loki/index_cache
+          # shared_store: filesystem
+          active_index_directory: /tmp/loki/index         #### line 68-70 are for s3
+          cache_location: /tmp/loki/index_cache
+          shared_store: s3
+        # filesystem:                       #### For both EBS and EFS storage but for S3 filesystem should be commented.
+        #   directory: /data/loki/chunks
+    chunk_store_config:
+      max_look_back_period: 0s
+    table_manager:
+      retention_deletes_enabled: false
+      retention_period: 0s
+    compactor:
+      # working_directory: /data/loki/boltdb-shipper-compactor     #### Lines 79 & 80 are for EBS and EFS storage.
+      # shared_store: filesystem
+      working_directory: /tmp/loki/boltdb-shipper-compactor        #### Lines 81 & 82 are for s3 storage.
+      shared_store: s3
+
+#####  Promtail and Fluent-bit are optional, you can enable either of them or both or none.
+promtail:
+  enabled: false
+  # config:
+  #   logLevel: info
+  #   serverPort: 3101
+  #   clients:
+  #     - url: http://workmates-obs-stack-loki:3100/loki/api/v1/push
+
+fluent-bit:
+  enabled: false
+
+#### Below is the configuration for Grafana.
+grafana:
+  enabled: true
+  sidecar:
+    datasources:
+      label: ""
+      labelValue: ""
+      enabled: true
+      maxLines: 1000
+  image:
+    tag: 10.3.3
+  # smtp:
+  #   existingSecret: ""
+
+  ## Enable persistence for Grafana using Persistent Volume Claims  
+  persistence:
+    type: pvc
+    # claim: pvc
+    enabled: true
+    ## Persistent Volume Storage Class
+    ## If defined, storageClassName: <storageClass>
+    ## If set to "-", storageClassName: "", which disables dynamic provisioning
+    # storageClassName: ebs-sc
+    pv_type: efs
+    accessModes:
+      - ReadWriteOnce
+    size: 9Gi
+    # annotations: {}
+    finalizers:
+      - kubernetes.io/pvc-protection
+    # selectorLabels: {}
+    ## Sub-directory of the PV to mount. Can be templated.
+    # subPath: ""
+    ## Name of an existing PVC. Can be templated.
+    # existingClaim:
+    ## Extra labels to apply to a PVC.
+    extraPvcLabels: {}
+
+    ## If persistence is not enabled, this allows to mount the
+    ## local storage in-memory to improve performance
+    ##
+    inMemory:
+      enabled: true
+      ## The maximum usage on memory medium EmptyDir would be
+      ## the minimum value between the SizeLimit specified
+      ## here and the sum of memory limits of all containers in a pod
+      ##
+      # sizeLimit: 300Mi
+
+#### Below is the configuration for Prometheus.
+prometheus:
+  enabled: true
+  isDefault: true
+  url: http://{{ include "prometheus.fullname" .}}:{{ .Values.prometheus.server.service.servicePort }}{{ .Values.prometheus.server.prefixURL }}
+  datasource:
+    jsonData: "{}"
+  server:
+    persistentVolume:
+      ## If true, Prometheus server will create/use a Persistent Volume Claim
+      ## If false, use emptyDir
+      ##
+      enabled: true
+
+      ## Prometheus server data Persistent Volume access modes
+      ## Must match those of existing PV or dynamic provisioner
+      ##
+      accessModes:
+        - ReadWriteOnce
+
+      ## Prometheus server data Persistent Volume labels
+      labels: {}
+  
+      ## Prometheus server data Persistent Volume annotations
+      annotations: {}
+
+      ## Prometheus server data Persistent Volume existing claim name
+      ## Requires server.persistentVolume.enabled: true
+      ## If defined, PVC must be created manually before volume will be bound
+      existingClaim: ""
+
+      ## Prometheus server data Persistent Volume mount root path
+      mountPath: /data
+
+      ## Prometheus server data Persistent Volume size
+      size: 8Gi
+
+      ## Persistent Volume Storage Class
+      ## If defined, storageClassName: <storageClass>
+      ## If set to "-", storageClassName: "", which disables dynamic provisioning
+      ## If undefined (the default) or set to null, no storageClassName spec is
+      ## set, choosing the default provisioner.  (gp2 on AWS, standard on
+      ## GKE, AWS & OpenStack)
+      ##
+      # storageClass: ebs-sc
+      pv_type: efs
+
+      ## Prometheus server data Persistent Volume Binding Mode
+      ## If defined, volumeBindingMode: <volumeBindingMode>
+      ## If undefined (the default) no volumeBindingMode spec is set.
+      ##
+      # volumeBindingMode: WaitForFirstConsumer
+      subPath: ""
+
+  alertmanager:
+  ## If false, alertmanager will not be installed
+  ##
+    enabled: false
+
+    persistence:
+      enabled: false
+  ## Persistent Volume Storage Class
+  ## If defined, storageClassName: <storageClass>
+  ## If set to "-", storageClassName: "", which disables dynamic provisioning
+  ## If undefined (the default) or set to null, no storageClassName spec is
+  ## set, choosing the default provisioner.
+  ##
+      storageClass: "gp2"
+      accessModes:
+        - ReadWriteOnce
+      size: 2Gi
+
+    podSecurityContext:
+      runAsUser: 65534
+      runAsNonRoot: true
+      runAsGroup: 65534
+      fsGroup: 65534
+
+  kube-state-metrics:
+  ## If false, kube-state-metrics sub-chart will not be installed
+  ##
+    enabled: true
+  prometheus-node-exporter:
+  ## If false, node-exporter will not be installed
+  ##
+    enabled: false
+
+    rbac:
+      pspEnabled: false
+
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+
+  prometheus-pushgateway:
+  ## If false, pushgateway will not be installed
+  ##
+    enabled: false
+
+    # Optional service annotations
+    serviceAnnotations:
+      prometheus.io/probe: pushgateway
+
+filebeat:
+  enabled: false
+  filebeatConfig:
+    filebeat.yml: |
+      # logging.level: debug
+      filebeat.inputs:
+      - type: container
+        paths:
+          - /var/log/containers/*.log
+        processors:
+        - add_kubernetes_metadata:
+            host: ${NODE_NAME}
+            matchers:
+            - logs_path:
+                logs_path: "/var/log/containers/"
+      output.logstash:
+        hosts: ["logstash-loki:5044"]
+
+logstash:
+  enabled: false
+  image: grafana/logstash-output-loki
+  imageTag: 1.0.1
+  filters:
+    main: |-
+      filter {
+        if [kubernetes] {
+          mutate {
+            add_field => {
+              "container_name" => "%{[kubernetes][container][name]}"
+              "namespace" => "%{[kubernetes][namespace]}"
+              "pod" => "%{[kubernetes][pod][name]}"
+            }
+            replace => { "host" => "%{[kubernetes][node][name]}"}
+          }
+        }
+        mutate {
+          remove_field => ["tags"]
+        }
+      }
+  outputs:
+    main: |-
+      output {
+        loki {
+          url => "http://loki:3100/loki/api/v1/push"
+          #username => "test"
+          #password => "test"
+        }
+        # stdout { codec => rubydebug }
+      }
+
+# proxy is currently only used by loki test pod
+# Note: If http_proxy/https_proxy are set, then no_proxy should include the
+# loki service name, so that tests are able to communicate with the loki
+# service.
+proxy:
+  http_proxy: ""
+  https_proxy: ""
+  no_proxy: ""
+
+#### Below is the configuration for Grafana Alloy.
+alloy:
+  enabled: true
+  isDefault: false 
+  # service URL where Grafana should talk to Alloy
+  url: http://{{ include "alloy.fullname" . }}:{{ .Values.alloy.service.port }}
+  # datasource:
+  #   jsonData: "{}"
+
+  # # (extra configs for deployment, if you’re embedding alloy chart)
+  # image:
+  #   repository: grafana/alloy
+  #   tag: v1.10.1
+  service:
+    port: 12345  
+
