@@ -11,5 +11,5 @@ allowVolumeExpansion: true
 reclaimPolicy: Retain
 parameters:
   provisioningMode: efs-ap
-  fileSystemId: fs-07e890b1423cf5ee1      ### first manually create the filesystem then change it to your efs id.
+  fileSystemId: {{ .Values.fileSystemId }}      ### first manually create the filesystem then change it to your efs id.
   directoryPerms: "777"

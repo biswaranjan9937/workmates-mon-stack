@@ -644,6 +644,42 @@ dashboardProviders:
       options:
         path: /var/lib/grafana/dashboards/loki-logs
 
+    - name: 'cluster-spec'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      editable: true
+      options:
+        path: /var/lib/grafana/dashboards/cluster-spec
+      
+    - name: 'ingress-spec'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      editable: true
+      options:
+        path: /var/lib/grafana/dashboards/ingress-spec
+
+    - name: 'domain-spec'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      editable: true
+      options:
+        path: /var/lib/grafana/dashboards/domain-spec
+
+    - name: 'amazon-ebs'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      editable: true
+      options:
+        path: /var/lib/grafana/dashboards/amazon-ebs
+
 ## Configure grafana dashboard to import
 ## NOTE: To use dashboards you must also enable/configure dashboardProviders
 ## ref: https://grafana.com/dashboards
@@ -687,6 +723,10 @@ dashboardsConfigMaps:
   node-spec: "node-spec-dashboards"
   pod-spec: "pod-spec-dashboards"
   loki-logs: "loki-logs-dashboards"
+  cluster-spec: "cluster-spec-dashboards"
+  ingress-spec: "ingress-spec-dashboards"
+  domain-spec: "domain-spec-dashboards"
+  amazon-ebs: "amazon-ebs-dashboards"
 
 ## Grafana's primary configuration
 ## NOTE: values in map will be converted to ini format
@@ -774,11 +814,11 @@ smtp:
   # `existingSecret` is a reference to an existing secret containing the smtp configuration
   # for Grafana.
   # The secret must contain the keys `user` and `password`.
-  # If `existingSecret` is not set, the user and password will be set to the values below.
-  # If `existingSecret` is set, the user and password will be set to the values in the secret.
-  existingSecret: "workmates-cwm-grafana-smtp"  
-  # userKey: "user"
-  # passwordKey: "password"
+  # If `existingSecret` is not set, the user and password will be set to the values present in workmates-cwm-grafana-smtp secret automatically.
+  # If `existingSecret` is set, the user and password will be set to the values present in the secret automatically.
+  existingSecret: ""  
+  userKey: "user"
+  passwordKey: "password"
   # If set, the user and password will be set to the values below.
 ## Sidecars that collect the configmaps with specified label and stores the included files them into the respective folders
 ## Requires at least Grafana 5 to work and can't be used together with parameters dashboardProviders, datasources and dashboards

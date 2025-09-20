@@ -31,4 +31,8 @@ dependencies:
   condition: logstash.enabled
   version: "~7.17.1"
   repository:  "https://helm.elastic.co"
+- name: "prometheus-blackbox-exporter"
+  condition: prometheus-blackbox-exporter.enabled
+  version: "~11.3.1"
+  repository:  "https://prometheus-community.github.io/helm-charts"
 

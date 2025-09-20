@@ -3,6 +3,10 @@ test_pod:
   image: bats/bats:1.8.2
   pullPolicy: IfNotPresent
 
+#### EFS StorageClass configuration
+fileSystemId: fs-07e890b1423cf5ee1  ### first manually create the filesystem then change it to your efs id.
+
+#### Below is the configuration for Loki.
 loki:
   enabled: true
   isDefault: false
@@ -24,7 +28,7 @@ loki:
   ## - create a pv which above 10Gi and has same namespace with loki
   ## - keep storageClassName same with below setting
   persistence:
-    enabled: true
+    enabled: false
     accessModes:
     - ReadWriteOnce
     size: 10Gi
@@ -36,10 +40,18 @@ loki:
     # subPath: ""
     # existingClaim:
     # storageClassName: ebs-sc
-    pv_type: ebs
+    pv_type: efs
     mountPath: /data
 
-#### Below is loki configuration for storing logs in S3 and EBS/EFS. 
+  #### Below is the configuration for IAM Role for Service Account to upload logs on S3 bucket.
+  serviceAccount:
+    create: true
+    name:
+    annotations: 
+      eks.amazonaws.com/role-arn: arn:aws:iam::663880399834:role/iam-role-for-obs-cluster-sa    #### Update this line as per ypur IAM Role for service account to upload logs on s3 bucket.
+    automountServiceAccountToken: true
+
+  #### Below is loki configuration for storing logs in S3 and EBS/EFS. 
   config:
     schema_config:
       configs:
@@ -62,10 +74,10 @@ loki:
           s3forcepathstyle: true
           insecure: false
         boltdb_shipper:
-          # active_index_directory: /data/loki/index     #### Lines 65-67 are for EBS and EFS storage. 
+          # active_index_directory: /data/loki/index     #### Lines 77-79 are for EBS and EFS storage. 
           # cache_location: /data/loki/index_cache
           # shared_store: filesystem
-          active_index_directory: /tmp/loki/index         #### line 68-70 are for s3
+          active_index_directory: /tmp/loki/index         #### line 80-82 are for s3
           cache_location: /tmp/loki/index_cache
           shared_store: s3
         # filesystem:                       #### For both EBS and EFS storage but for S3 filesystem should be commented.
@@ -76,9 +88,9 @@ loki:
       retention_deletes_enabled: false
       retention_period: 0s
     compactor:
-      # working_directory: /data/loki/boltdb-shipper-compactor     #### Lines 79 & 80 are for EBS and EFS storage.
+      # working_directory: /data/loki/boltdb-shipper-compactor     #### Lines 91 & 92 are for EBS and EFS storage.
       # shared_store: filesystem
-      working_directory: /tmp/loki/boltdb-shipper-compactor        #### Lines 81 & 82 are for s3 storage.
+      working_directory: /tmp/loki/boltdb-shipper-compactor        #### Lines 93 & 94 are for s3 storage.
       shared_store: s3
 
 #####  Promtail and Fluent-bit are optional, you can enable either of them or both or none.
@@ -158,7 +170,6 @@ prometheus:
 
       ## Prometheus server data Persistent Volume access modes
       ## Must match those of existing PV or dynamic provisioner
-      ##
       accessModes:
         - ReadWriteOnce
 
@@ -185,9 +196,7 @@ prometheus:
       ## If undefined (the default) or set to null, no storageClassName spec is
       ## set, choosing the default provisioner.  (gp2 on AWS, standard on
       ## GKE, AWS & OpenStack)
-      ##
-      # storageClass: ebs-sc
-      pv_type: efs
+      pv_type: ebs
 
       ## Prometheus server data Persistent Volume Binding Mode
       ## If defined, volumeBindingMode: <volumeBindingMode>
@@ -244,6 +253,11 @@ prometheus:
     serviceAnnotations:
       prometheus.io/probe: pushgateway
 
+#### Below is the configuration for Prometheus Blackbox Exporter.
+prometheus-blackbox-exporter:
+  enabled: true
+
+#### Below is the configuration for Filebeat and Logstash.
 filebeat:
   enabled: false
   filebeatConfig:

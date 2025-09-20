@@ -186,12 +186,12 @@ alloy:
         forward_to = [prometheus.remote_write.demo.receiver]
       }
 
-
       prometheus.remote_write "demo" {
         endpoint {
           url= {{ include "prometheus.remoteWriteUrl" . }}
         }
       }
+
 
 
     # -- Name of existing ConfigMap to use. Used when create is false.

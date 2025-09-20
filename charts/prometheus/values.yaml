@@ -14,7 +14,6 @@ serviceAccounts:
     create: true
     name: ""
     annotations: {}
-      # eks.amazonaws.com/role-arn: arn:aws:iam::663880399834:role/iam-role-for-obs-cluster-sa
 
 ## Monitors ConfigMap changes and POSTs to a URL
 ## Ref: https://github.com/jimmidyson/configmap-reload
@@ -624,7 +623,25 @@ serverFiles:
       - /etc/config/rules
       - /etc/config/alerts
 
-    scrape_configs:
+    # scrape_configs: []     ##### This is commented bez the same is moved to the extraScrapeConfigs below and inside the cm.yaml template.
+      # - job_name: 'domain_probe'
+      #   metrics_path: /probe
+      #   params:
+      #     module: [http_2xx]
+      #   static_configs:
+      #     - targets:
+      #         - https://alb.biswaonline.com
+      #         - https://demo.biswaonline.com
+      #         - https://nginx.biswaonline.com
+      #   relabel_configs:
+      #     - source_labels: [__address__]
+      #       target_label: __param_target
+      #     - source_labels: [__param_target]
+      #       target_label: instance
+      #     - target_label: __address__
+      #       replacement: workmates-cwm-prometheus-blackbox-exporter.observability.svc.cluster.local:9115
+
+      
       # - job_name: prometheus
       #   static_configs:
       #     - targets:
@@ -986,21 +1003,23 @@ serverFiles:
 # adds additional scrape configs to prometheus.yml
 # must be a string so you have to add a | after extraScrapeConfigs:
 # example adds prometheus-blackbox-exporter scrape config
-extraScrapeConfigs: ""
-  # - job_name: 'prometheus-blackbox-exporter'
-  #   metrics_path: /probe
-  #   params:
-  #     module: [http_2xx]
-  #   static_configs:
-  #     - targets:
-  #       - https://example.com
-  #   relabel_configs:
-  #     - source_labels: [__address__]
-  #       target_label: __param_target
-  #     - source_labels: [__param_target]
-  #       target_label: instance
-  #     - target_label: __address__
-  #       replacement: prometheus-blackbox-exporter:9115
+extraScrapeConfigs: |
+  - job_name: 'prometheus-blackbox-exporter'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+        - https://alb.biswaonline.com
+        - https://demo.biswaonline.com
+        - https://nginx.biswaonline.com
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: {{ include "prometheus-blackbox-exporter.serviceHost" . }}
 
 # Adds option to add alert_relabel_configs to avoid duplicate alerts in alertmanager
 # useful in H/A prometheus with different external labels but the same alerts

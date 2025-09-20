@@ -225,12 +225,12 @@ service:
   labels: {}
   targetPort: http-metrics
 
-serviceAccount:
-  create: true
-  name:
-  annotations: 
-    eks.amazonaws.com/role-arn: arn:aws:iam::663880399834:role/iam-role-for-obs-cluster-sa         #### add this line for iam role for service account to access s3 bucket
-  automountServiceAccountToken: true
+# serviceAccount:           #### from line 228 - 233 are commented, bez same thing is defined under loki section of root values.yaml file.
+#   create: true
+#   name:
+#   annotations: 
+#     eks.amazonaws.com/role-arn: arn:aws:iam::663880399834:role/iam-role-for-obs-cluster-sa         #### added this line to give IAM Role for the service account to upload logs on s3 bucket.
+#   automountServiceAccountToken: true
 
 terminationGracePeriodSeconds: 4800
 

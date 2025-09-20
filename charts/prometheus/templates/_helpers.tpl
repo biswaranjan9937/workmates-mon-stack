@@ -286,4 +286,10 @@ Define the prometheus.namespace template if set with forceNamespace or .Release.
 {{- end -}}
 {{- end -}}
 
+{{/*
+Return the full DNS name of the Blackbox Exporter service
+*/}}
+{{- define "prometheus-blackbox-exporter.serviceHost" -}}
+{{- printf "workmates-%s-prometheus-blackbox-exporter" .Release.Name -}}.{{ .Release.Namespace }}.svc.cluster.local:9115
+{{- end }}
 
