@@ -40,7 +40,7 @@ loki:
     # subPath: ""
     # existingClaim:
     # storageClassName: ebs-sc
-    pv_type: efs
+    pv_type: efs     #### Change it to ebs if you want to use ebs storage.
     mountPath: /data
 
   #### Below is the configuration for IAM Role for Service Account to upload logs on S3 bucket.
@@ -128,7 +128,7 @@ grafana:
     ## If defined, storageClassName: <storageClass>
     ## If set to "-", storageClassName: "", which disables dynamic provisioning
     # storageClassName: ebs-sc
-    pv_type: efs
+    pv_type: efs      #### Change it to ebs if you want to use ebs storage.
     accessModes:
       - ReadWriteOnce
     size: 9Gi
@@ -196,7 +196,7 @@ prometheus:
       ## If undefined (the default) or set to null, no storageClassName spec is
       ## set, choosing the default provisioner.  (gp2 on AWS, standard on
       ## GKE, AWS & OpenStack)
-      pv_type: ebs
+      pv_type: ebs     #### Change it to ebs if you want to use ebs storage.
 
       ## Prometheus server data Persistent Volume Binding Mode
       ## If defined, volumeBindingMode: <volumeBindingMode>
