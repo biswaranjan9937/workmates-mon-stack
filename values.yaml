@@ -196,7 +196,7 @@ prometheus:
       ## If undefined (the default) or set to null, no storageClassName spec is
       ## set, choosing the default provisioner.  (gp2 on AWS, standard on
       ## GKE, AWS & OpenStack)
-      pv_type: ebs     #### Change it to ebs if you want to use ebs storage.
+      pv_type: ebs     #### Change it to efs if you want to use ebs storage.
 
       ## Prometheus server data Persistent Volume Binding Mode
       ## If defined, volumeBindingMode: <volumeBindingMode>
