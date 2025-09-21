@@ -331,10 +331,7 @@ alloy:
   #   repository: grafana/alloy
   #   tag: v1.10.1
   service:
-    port: 12345  
-  #   jsonData: "{}"
-  service:
-    port: 12345  
+    port: 12345  # default port is 12345
 
 #### Below is the configuration for AWS CloudWatch Datasource.
 cloudwatch:
