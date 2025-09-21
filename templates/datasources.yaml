@@ -15,7 +15,7 @@ metadata:
     grafana_datasource: "1"
     {{- end }}
 data:
-  loki-stack-datasource.yaml: |-
+  workmates-mon-stack-datasource.yaml: |-
     apiVersion: 1
     datasources:
 {{- if .Values.loki.enabled }}
